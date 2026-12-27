@@ -3,11 +3,11 @@ from collections import UserDict
 from datetime import date, datetime, timedelta
 
 
-def save_data(book, filename="addressbook.pkl"):
+def save_data(book, filename="addressbook.pkl"):       # взяв із ДЗ без змін
     with open(filename, "wb") as f:
         pickle.dump(book, f)
 
-def load_data(filename="addressbook.pkl"):
+def load_data(filename="addressbook.pkl"):             # взяв із рекомендованих матеріалів у ДЗ без змін
     try:
         with open(filename, "rb") as f:
             return pickle.load(f)
@@ -219,8 +219,8 @@ def all_contacts(book: AddressBook):
     return str(book)   
 
 def main():                                                                           
-    book = load_data()
-    print("Welcome to the assistant bot!")
+    book = load_data()                                  # замінив логіку виклику класу АдрессБук на запропоновану у цьому модулі
+    print("Welcome to the assistant bot!")              # функція load_data всеодно повертає АддрессБук через try\except якщо файлу нема
     while True:
         user_input = input("Enter a command: ")
         if not user_input.strip():
@@ -228,7 +228,7 @@ def main():
         command, *args = parse_input(user_input)
         if command in ["close", "exit"]:
             print("Good bye!")
-            save_data(book)
+            save_data(book)                             # як було сказано у завданні, перед виходом з програми поставив посилання на функцію збереження файлу
             break
         elif command == "hello":
             print("How can I help you?")
