@@ -3,25 +3,8 @@ from collections import UserDict
 from datetime import date, datetime, timedelta
 
 
-def save_data(book, filename="addressbook.pkl"):       # взяв із ДЗ без змін
-    with open(filename, "wb") as f:
-        pickle.dump(book, f)
-
-def load_data(filename="addressbook.pkl"):             # взяв із рекомендованих матеріалів у ДЗ без змін
-    try:
-        with open(filename, "rb") as f:
-            return pickle.load(f)
-    except FileNotFoundError:
-        return AddressBook()
-    
-def find_next_weekday(start_date, weekday):                                        
-        days_ahead = weekday - start_date.weekday()
-        if days_ahead <= 0:
-            days_ahead += 7
-        return start_date + timedelta(days=days_ahead)
-
-def date_to_string(date):                                                          
-        return date.strftime("%d.%m.%Y")
+date_format = "%d.%m.%Y"
+date_input_formats = ("%Y-%m-%d", "%d.%m.%Y", "%d-%m-%Y", "%d/%m/%Y")
 
 class Field: 
     def __init__(self, value):
@@ -41,10 +24,9 @@ class Phone(Field):
 
 class Birthday(Field):
     def __init__(self, value):
-        formats = ("%Y-%m-%d", "%d.%m.%Y", "%d-%m-%Y", "%d/%m/%Y")
         parsed_date = None
 
-        for fmt in formats:
+        for fmt in date_input_formats:
             try:
                 parsed_date = datetime.strptime(value, fmt)
                 break
@@ -54,19 +36,7 @@ class Birthday(Field):
         if parsed_date is None:
             raise ValueError("Invalid date format. Use DD.MM.YYYY")
 
-        super().__init__(parsed_date)
-
-def input_error(func):                                                             
-    def inner(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except ValueError as err:                                                  
-            return str(err) or "Invalid input."
-        except KeyError:
-            return "Contact not found."
-        except IndexError:
-            return "Not enough arguments."
-    return inner
+        super().__init__(parsed_date.strftime(date_format))
     
 class Record: 
     def __init__(self, name):
@@ -105,7 +75,7 @@ class Record:
 
     def __str__(self):
         phones = "; ".join(p.value for p in self.phones)
-        birthday = (date_to_string(self.birthday.value.date()) if self.birthday is not None else "not set")
+        birthday = self.birthday.value if self.birthday is not None else "not set"
         return f"Contact name: {self.name.value}, phones: {phones}, birthday: {birthday}"
 
 class AddressBook(UserDict):                                                        
@@ -125,7 +95,7 @@ class AddressBook(UserDict):
         for record in self.data.values():                                           
             if record.birthday is None:                                             
                 continue
-            birth_date = record.birthday.value.date()                               
+            birth_date = datetime.strptime(record.birthday.value, date_format).date()                               
             try:
                 birthday_this_year = birth_date.replace(year=today.year)
             except ValueError:                                                                    
@@ -148,12 +118,31 @@ class AddressBook(UserDict):
     def __str__(self):
         return "\n".join(str(record) for record in self.data.values())
 
+def find_next_weekday(start_date, weekday):                                        
+        days_ahead = weekday - start_date.weekday()
+        if days_ahead <= 0:
+            days_ahead += 7
+        return start_date + timedelta(days=days_ahead)
+
+def date_to_string(date):                                                          
+        return date.strftime("%d.%m.%Y")
+
+def input_error(func):                                                             
+    def inner(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except ValueError as err:                                                  
+            return str(err) or "Invalid input."
+        except (KeyError, AttributeError):
+            return "Contact not found."
+        except IndexError:
+            return "Not enough arguments."
+    return inner
+
 @input_error
 def add_birthday(args, book: AddressBook):
     name, birthday_str, *_ = args
     record = book.find(name)
-    if record is None:
-        raise KeyError(name)
     record.add_birthday(birthday_str)
     return "Birthday added."
 
@@ -161,11 +150,9 @@ def add_birthday(args, book: AddressBook):
 def show_birthday(args, book: AddressBook):
     name = args[0]
     record = book.find(name)
-    if record is None:
-        raise KeyError(name)
     if record.birthday is None:
         return "Birthday not set."
-    return record.birthday.value.strftime("%d.%m.%Y")
+    return record.birthday.value
 
 @input_error
 def birthdays(args, book: AddressBook):
@@ -196,8 +183,6 @@ def add_contact(args, book: AddressBook):
 def change_contact(args, book: AddressBook):                                          
     name, old_phone, new_phone, *_ = args
     record = book.find(name)
-    if record is None:
-        raise KeyError(name)
     record.edit_phone(old_phone, new_phone)
     return "Contact updated."
 
@@ -206,8 +191,6 @@ def change_contact(args, book: AddressBook):
 def phone_username(args, book: AddressBook):
     name = args[0]
     record = book.find(name)
-    if record is None:
-        raise KeyError(name)
     if not record.phones:
         return "No phones set."
     return "; ".join(p.value for p in record.phones)
@@ -217,6 +200,17 @@ def all_contacts(book: AddressBook):
     if not book.data:
         return "Address book is empty."
     return str(book)   
+
+def save_data(book, filename="addressbook.pkl"):       # взяв із ДЗ без змін
+    with open(filename, "wb") as f:
+        pickle.dump(book, f)
+
+def load_data(filename="addressbook.pkl"):             # взяв із рекомендованих матеріалів у ДЗ без змін
+    try:
+        with open(filename, "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        return AddressBook()
 
 def main():                                                                           
     book = load_data()                                  # замінив логіку виклику класу АдрессБук на запропоновану у цьому модулі
